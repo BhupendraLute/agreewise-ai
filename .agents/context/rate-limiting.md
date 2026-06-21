@@ -1,46 +1,37 @@
-# Rate Limiting & IP Security - Context Snapshot
+# Rate Limiting — AgreeWise AI
 
-This document details the custom Mongoose-based rate-limiting implementation and IP resolution security.
+## Overview
+Mongoose-based TTL rate limiter. No Redis required. Distributed-safe across serverless instances.
 
-## 1. Rate Limiting System (`lib/rate-limit.ts`)
-The rate limiter runs on MongoDB/Mongoose. This approach provides distributed, serverless-compatible rate-limiting without needing an external Redis container.
+## Schema (`models/rate-limit.model.ts`)
+```ts
+{ key: string (unique), points: number, expireAt: Date }
+// TTL index: expireAt with expireAfterSeconds: 0 → MongoDB auto-purges expired docs
+```
 
-### Schema & TTL Index (`models/rate-limit.model.ts`)
-- **Collection**: `ratelimits`
-- **Fields**:
-  - `key` (string, unique): Uniquely identifies the client bucket (e.g. `rate_limit:agreements:upload:${ip}`).
-  - `points` (number): Tracks current request counts.
-  - `expireAt` (Date): Represents the end of the current window.
-- **TTL Index**: A Mongoose TTL index is set on `expireAt` with `expireAfterSeconds: 0`. This allows MongoDB to automatically purge expired records in the background.
+## Atomic Logic (`lib/rate-limit.ts` — `checkRateLimit`)
+```
+1. findOneAndUpdate({ key, expireAt: { $gt: now } }, { $inc: { points: 1 } }, { new: true })
+   → if found and points > limit: throw 429
+2. If null (no active doc): create({ key, points: 1, expireAt: now + windowMs })
+3. If create throws E11000 (duplicate key race): retry findOneAndUpdate to increment
+```
+This pattern is race-condition-safe without transactions.
 
-### Atomic Concurrency Logic (`checkRateLimit`)
-To avoid race conditions and ensure accurate counts under parallel requests, the system utilizes atomic updates:
-1. First, it tries to increment `points` on an existing, unexpired document using `findOneAndUpdate`:
-   `RateLimit.findOneAndUpdate({ key, expireAt: { $gt: now } }, { $inc: { points: 1 } })`
-2. If this returns null (no active document found, or it expired), it inserts a new document:
-   `RateLimit.create({ key, points: 1, expireAt: new Date(Date.now() + windowMs) })`
-3. If the creation throws a duplicate key error (meaning another parallel request created it in the fraction of a second in-between), the catch block runs a secondary `findOneAndUpdate` to increment the freshly created document.
+## Rate Limit Configurations
+| Endpoint | Limit | Window | Key Pattern |
+|---|---|---|---|
+| `POST /api/agreements` | 5 req | 1 min | `rate_limit:agreements:create:{userId}` |
+| `POST /api/agreements/upload` | 10 req | 1 min | `rate_limit:agreements:upload:{ip}` |
+| `POST /api/auth/signup` | 5 req | 1 hr | `rate_limit:signup:{ip}` |
 
----
+## IP Resolution (`getClientIp`)
+Priority order (most trusted first):
+1. `process.env.TRUSTED_IP_HEADER` (if set, e.g. `cf-connecting-ip`)
+2. `cf-connecting-ip` (Cloudflare)
+3. `x-real-ip` (Vercel/Nginx)
+4. `x-client-ip`
+5. `x-forwarded-for` (first item only)
+6. `127.0.0.1` (dev fallback only)
 
-## 2. IP Resolution & Security (`getClientIp`)
-A major vulnerability in rate-limiters is IP spoofing (where clients set arbitrary headers like `X-Forwarded-For` to bypass limits). To prevent this, the `getClientIp` helper implements the following:
-
-- **Configurable Trusted Header**: Check `process.env.TRUSTED_IP_HEADER` first. If set (e.g. `TRUSTED_IP_HEADER=cf-connecting-ip`), only that header is trusted.
-- **Platform Secure Headers**: Prioritize headers injected by secure cloud gateways:
-  1. `cf-connecting-ip` (Cloudflare)
-  2. `x-real-ip` (Vercel / Nginx)
-  3. `x-client-ip`
-  4. `x-forwarded-for` (Standard list - takes the first item)
-- **Anti-Bypass in Production**: If the project is running in production (`NODE_ENV === "production"`) and no IP can be resolved, **it throws an error** rather than returning `127.0.0.1`. This blocks request spoofing attempts that strip all headers.
-- **Local Fallback**: Returns `127.0.0.1` as a default only in local development.
-
----
-
-## 3. Rate Limit Integrations & Configurations
-- **`/api/auth/signup`**: 5 requests per hour per IP.
-  - Key format: `rate_limit:signup:${ip}`
-- **`/api/agreements/upload`**: 10 requests per minute per IP.
-  - Key format: `rate_limit:agreements:upload:${ip}`
-- **`/api/agreements` (create)**: 5 requests per minute per user.
-  - Key format: `rate_limit:agreements:create:${session.user.id}`
+**Production guard**: if `NODE_ENV === "production"` and no IP resolves → throws an error (blocks header-stripping spoofing attempts).

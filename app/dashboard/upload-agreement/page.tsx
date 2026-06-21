@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Loader2, Upload, FileText, CheckCircle2, Shield, Zap, Brain, Lock, Check } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAgreementUpload } from "@/hooks/use-agreement-upload";
+import { DashboardFooter } from "@/components/dashboard-components/DashboardFooter";
 
 export default function UploadPage() {
 	const {
@@ -56,11 +57,11 @@ export default function UploadPage() {
 			{(loading || step > 0) && (
 				<div className="relative flex justify-between items-center px-4 max-w-2xl mx-auto py-4">
 					<div className="absolute top-1/2 left-0 w-full h-0.5 bg-slate-200 dark:bg-slate-800 -translate-y-1/2 z-0" />
-					
+
 					{steps.map((s) => {
 						const isCompleted = step > s.id || (step === 4 && s.id === 4);
 						const isActive = step === s.id;
-						
+
 						return (
 							<div key={s.id} className="relative z-10 flex flex-col items-center">
 								<div
@@ -69,8 +70,8 @@ export default function UploadPage() {
 										isCompleted
 											? "bg-slate-900 border-slate-900 text-white dark:bg-white dark:border-white dark:text-slate-950"
 											: isActive
-											? "bg-white border-slate-900 text-slate-900 step-active-pulse dark:bg-slate-950 dark:border-white dark:text-white"
-											: "bg-slate-100 border-slate-200 text-slate-400 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-500"
+												? "bg-white border-slate-900 text-slate-900 step-active-pulse dark:bg-slate-950 dark:border-white dark:text-white"
+												: "bg-slate-100 border-slate-200 text-slate-400 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-500"
 									)}
 								>
 									{isCompleted ? (
@@ -99,7 +100,7 @@ export default function UploadPage() {
 
 			{/* Central Card with Tabs */}
 			<div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-sm overflow-hidden flex flex-col transition-all duration-300">
-				
+
 				{/* Tab Headers */}
 				<div className="flex border-b border-slate-200 dark:border-slate-800">
 					<button
@@ -147,7 +148,7 @@ export default function UploadPage() {
 							<div className="w-16 h-16 rounded-full bg-slate-50 dark:bg-slate-950 flex items-center justify-center text-slate-400 dark:text-slate-600 group-hover:scale-110 transition-transform duration-300">
 								<Upload className="h-8 w-8 text-slate-500" />
 							</div>
-							
+
 							<div className="space-y-1">
 								<p className="text-base font-semibold text-slate-900 dark:text-white">
 									Drag & drop your agreement here
@@ -164,7 +165,7 @@ export default function UploadPage() {
 								onChange={(e) => setFile(e.target.files?.[0] || null)}
 								className="absolute inset-0 opacity-0 cursor-pointer disabled:cursor-not-allowed"
 							/>
-							
+
 							<Button disabled={loading} variant="secondary" className="font-semibold text-xs py-2 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200">
 								Browse files
 							</Button>
@@ -295,14 +296,7 @@ export default function UploadPage() {
 			</div>
 
 			{/* Footer */}
-			<footer className="pt-6 border-t border-slate-200 dark:border-slate-800 flex flex-col md:flex-row justify-between items-center gap-4 text-xs text-slate-500 dark:text-slate-400">
-				<p>© 2026 AgreeWise. Part of the LexCompliance Ecosystem.</p>
-				<div className="flex gap-6 font-semibold uppercase tracking-wider">
-					<a href="#" className="hover:text-slate-900 dark:hover:text-white transition-colors">Terms of Service</a>
-					<a href="#" className="hover:text-slate-900 dark:hover:text-white transition-colors">Privacy Policy</a>
-					<a href="#" className="hover:text-slate-900 dark:hover:text-white transition-colors">Cookie Settings</a>
-				</div>
-			</footer>
+			<DashboardFooter />
 		</div>
 	);
 }

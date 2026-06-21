@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import PaginationUI from "@/components/dashboard-components/PaginationUI";
 import { AgreementsFilterControls } from "@/components/dashboard-components/AgreementsFilterControls";
 import { DeleteAgreementButton } from "@/components/dashboard-components/DeleteAgreementButton";
+import { DashboardFooter } from "@/components/dashboard-components/DashboardFooter";
 import {
 	FileText,
 	AlertTriangle,
@@ -289,6 +290,7 @@ export default async function AgreementsPage({
 					</Button>
 				</div>
 			</section>
+			<DashboardFooter />
 		</div>
 	);
 }

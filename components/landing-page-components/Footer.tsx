@@ -7,14 +7,17 @@ const Footer = () => {
 				<p className="text-sm text-muted-foreground">
 					© {new Date().getFullYear()} AgreeWise. All rights reserved.
 				</p>
-				<div className="flex gap-4 text-sm">
-					<Link href="/privacy" className="hover:underline">
+				<div className="flex flex-wrap justify-center gap-x-5 gap-y-2 text-sm text-muted-foreground">
+					<Link href="/privacy" className="hover:text-foreground hover:underline transition-colors">
 						Privacy Policy
 					</Link>
-					<Link href="/terms" className="hover:underline">
+					<Link href="/terms" className="hover:text-foreground hover:underline transition-colors">
 						Terms of Service
 					</Link>
-					<Link href="/contact" className="hover:underline">
+					<Link href="/cookie-settings" className="hover:text-foreground hover:underline transition-colors">
+						Cookie Settings
+					</Link>
+					<Link href="/contact" className="hover:text-foreground hover:underline transition-colors">
 						Contact
 					</Link>
 				</div>
@@ -24,3 +27,4 @@ const Footer = () => {
 };
 
 export default Footer;
+

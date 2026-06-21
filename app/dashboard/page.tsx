@@ -5,6 +5,7 @@ import { Agreement, IAgreement, IClause, IRisk } from "@/models/agreement.model"
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import { redirect } from "next/navigation";
+import { DashboardFooter } from "@/components/dashboard-components/DashboardFooter";
 import {
 	FileText,
 	ShieldAlert,
@@ -326,6 +327,7 @@ export default async function DashboardPage() {
 					</div>
 				</div>
 			</div>
+			<DashboardFooter />
 		</div>
 	);
 }

@@ -1,39 +1,71 @@
-# Project Architecture - Context Snapshot
+# Architecture — AgreeWise AI
 
-This document details the core architecture and data flows of the AgreeWise application for future AI agent sessions.
-
-## 1. System Components & Flow
-The application follows a standard Next.js 16 App Router structure backed by MongoDB (Mongoose) and OpenCode Zen:
-
-```mermaid
-graph TD
-  User([Web User]) -->|Upload PDF or Paste Text| Frontend[Next.js App / Client Component]
-  Frontend -->|Upload/Analyze Request| RouteHandlers[API Routes /api/agreements/*]
-  RouteHandlers -->|Query / Save| Database[(MongoDB Atlas)]
-  RouteHandlers -->|Analyze Content| OpenCodeZen[OpenCode Zen API /big-pickle]
+## Data Flow
+```
+User (Browser)
+  → uploads PDF  →  POST /api/agreements/upload  →  pdf-parse-fixed (in-process)
+                                                  →  returns { text }
+  → submits text →  POST /api/agreements          →  checkRateLimit (Mongoose TTL)
+                                                  →  OpenCode Zen API (big-pickle)
+                                                  →  JSON analysis saved to MongoDB
+                                                  →  returns saved Agreement doc
+  → views history → GET /api/agreements/[id]     →  MongoDB lookup (owner-scoped)
+  → deletes      → DELETE /api/agreements/[id]   →  MongoDB delete (owner-scoped)
 ```
 
-## 2. Key Modules & Implementations
+## AI Engine (`lib/genai.ts`)
+```ts
+import OpenAI from "openai";
+const client = new OpenAI({
+  baseURL: "https://opencode.ai/zen/go/v1",
+  apiKey: process.env.OPENCODE_ZEN_API_KEY,
+});
+// Usage: client.chat.completions.create({ model: "big-pickle", response_format: { type: "json_object" }, ... })
+```
+- Response is always JSON — parsed and validated before saving.
+- The prompt instructs the model to return clauses in the `IAgreement` shape.
 
-### A. Database Connection & Models
-- **Connection Cache**: `lib/db/mongoose.ts` caches the connection. It must be called prior to executing Mongoose model operations to avoid connection exhaustion in serverless runtimes.
-- **User Model (`models/user.model.ts`)**:
-  - Contains `name` (optional, default fallback to `""` for OAuth compatibility), `email` (unique), `password` (encrypted), `role`, and `hasCompletedProfile`.
-  - Hashing pre-save hook: Encrypts the password using `bcryptjs` on `save()` if `isModified("password")`. **Crucial**: Defined *before* calling `mongoose.model()` to ensure compilation registers the hook.
-- **Agreement Model (`models/agreement.model.ts`)**:
-  - Groups complex contracts into a structure of `clauses`, where each clause consists of `simplified_text`, `obligations` (string array), `rights` (string array), `risks` (IRisk array containing `risk_level`, `risk`, and `solution`), and a `tip`.
+## Agreement Schema (`models/agreement.model.ts`)
+```ts
+IClause {
+  clause_title: string
+  simplified_text: string
+  obligations: string[]
+  rights: string[]
+  risks: IRisk[]          // { risk_level: "low"|"medium"|"high", risk: string, solution: string }
+  tip: string
+}
+IAgreement {
+  userId: ObjectId        // owner — always filter queries by this
+  title: string
+  clauses: IClause[]
+  createdAt: Date
+}
+```
 
-### B. AI Engine (OpenCode Zen)
-- **SDK**: Configured using the standard `openai` SDK (`lib/genai.ts`).
-- **Base URL**: Set to `https://opencode.ai/zen/go/v1` to point to the OpenCode gateway.
-- **Model**: `big-pickle` (used via `"big-pickle"` model parameter in client requests).
-- **JSON Formatting**: Injected `"response_format": { "type": "json_object" }` in completions payload to enforce JSON outputs matching our schema.
+## User Schema (`models/user.model.ts`)
+```ts
+{ name: string (default ""), email: string (unique), password: string (bcrypt), role: string, hasCompletedProfile: boolean }
+// Pre-save hook hashes password if isModified("password") — registered BEFORE mongoose.model()
+```
 
-### C. RESTful API Structure
-- **POST `/api/agreements`**: Accepts `agreement_text` raw body and processes it using OpenCode Zen AI to create and save a new simplified agreement.
-- **GET `/api/agreements/[id]`**: Retrieves a specific agreement.
-- **DELETE `/api/agreements/[id]`**: Deletes a specific agreement.
-- **POST `/api/agreements/upload`**: Temporary file upload handler to extract raw text from PDF contracts.
+## API Routes
+| Method | Path | Auth | Rate Limit | Action |
+|---|---|---|---|---|
+| POST | `/api/agreements` | session required | 5/min per userId | AI analyze + save |
+| GET | `/api/agreements/[id]` | session required | — | Fetch single |
+| DELETE | `/api/agreements/[id]` | session required | — | Delete single |
+| POST | `/api/agreements/upload` | none (IP-only) | 10/min per IP | PDF→text extraction |
+| POST | `/api/auth/signup` | none | 5/hr per IP | Create user account |
+| GET/POST | `/api/auth/[...nextauth]` | NextAuth managed | — | OAuth + Credentials |
 
-### D. Request Routing (Next.js 16 Proxy)
-- Request interception and auth guards are configured in `proxy.ts` (which replaces the deprecated `middleware.ts` in Next.js 16) located in the project root.
+## Request Routing (`proxy.ts`)
+- Replaces `middleware.ts` in Next.js 16.
+- Runs on **Edge Runtime** — no Node.js/Mongoose allowed here.
+- Handles auth-wall redirects (unauthenticated users → `/auth/signin`).
+
+## Session Augmentation (`types/next-auth.d.ts`)
+NextAuth session is extended to expose `user.id` (MongoDB `_id`). Always use `session.user.id` — not `email` — for owner-scoped DB queries.
+
+## MongoDB Connection (`lib/db/mongoose.ts`)
+Caches the connection on a global variable to survive hot-reloads in dev and serverless cold-starts in prod. **Must be called before any Mongoose model operation.**

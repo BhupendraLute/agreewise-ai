@@ -1,81 +1,107 @@
 # AI Agent Handbook - AgreeWise AI
 
-Welcome! This document provides context, architectural patterns, and instructions for AI agents working on this project.
-
-## 🚀 Project Overview
-AgreeWise is a Next.js web application designed to simplify complex legal documents (like rental agreements, loan contracts, and terms of service) into plain language. It uses generative AI to break down legal clauses into:
-1. **Simplified Descriptions**
-2. **Obligations** (duties imposed)
-3. **Rights** (benefits granted)
-4. **Risks** (downsides, with suggested solutions)
-5. **Actionable Tips**
+## Project Overview
+AgreeWise is a Next.js 16 (App Router) web app that simplifies legal PDFs (rental agreements, loan contracts, ToS) into plain language using generative AI. Each document is broken into clauses with: Simplified Description, Obligations, Rights, Risks (with risk_level + solution), and an Actionable Tip.
 
 ---
 
-## 🛠️ Technology Stack
-- **Framework**: Next.js 16 (App Router)
-- **Styling**: TailwindCSS 4, Shadcn/UI, Framer Motion
-- **Database**: MongoDB via Mongoose
-- **Authentication**: NextAuth (Credentials + Google/GitHub OAuth)
-- **AI Gateway**: OpenCode Zen API (using the `big-pickle` model via the `openai` SDK)
-- **PDF Extraction**: `pdf-parse-fixed`
+## Tech Stack
+| Layer | Technology |
+|---|---|
+| Framework | Next.js 16 (App Router) |
+| Styling | TailwindCSS 4, Shadcn/UI |
+| Animation | Framer Motion |
+| Database | MongoDB via Mongoose |
+| Auth | NextAuth (Credentials + Google/GitHub OAuth) |
+| AI | OpenCode Zen API — model `big-pickle` via `openai` SDK |
+| PDF Parsing | `pdf-parse-fixed` (in-process, no external call) |
 
 ---
 
-## 📂 Core Folder Structure
-```text
-├── app/
-│   ├── (auth)/               # Signup and Sign-in page routes
-│   ├── api/                  # Backend route handlers
-│   │   ├── agreements/       # CRUD operations & PDF upload for agreements
-│   │   │   ├── [id]/         # GET and DELETE operations for a single agreement
-│   │   │   └── upload/       # PDF parsing upload route
-│   │   └── auth/             # NextAuth endpoints & manual Signup endpoint
-│   ├── dashboard/            # User dashboard layouts and panels
-│   ├── globals.css           # Global Tailwind 4 styles
-│   ├── layout.tsx            # Global layout wrapper
-│   └── page.tsx              # Home / Landing page
-├── components/               # Shared React UI components
-├── helpers/                  # Utilities (e.g. PDF parsing helpers)
-├── lib/                      # Core configs & client instances
-│   ├── db/                   # MongoDB connection management
-│   ├── genai.ts              # OpenCode Zen client wrapper (OpenAI SDK)
-│   └── rate-limit.ts         # Mongoose-based rate limiting helper
-├── models/                   # Mongoose collection models
-│   ├── agreement.model.ts    # Agreement schema
-│   ├── rate-limit.model.ts   # Rate Limit schema
-│   └── user.model.ts         # User schema
-└── agents.md                 # This coordination guide
+## Folder Structure
+```
+app/
+  (auth)/           # signin / signup routes
+  api/
+    agreements/     # POST (create), GET+DELETE [id], POST upload/
+    auth/           # NextAuth [...nextauth] + manual /signup
+  dashboard/        # layout.tsx + page.tsx + agreements/ + upload-agreement/
+  privacy/          # Privacy Policy page
+  terms/            # Terms of Service page
+  cookie-settings/  # Cookie Settings interactive page
+  globals.css       # Tailwind 4 tokens (oklch color space)
+  layout.tsx        # Root layout: ThemeProvider + SessionWrapper + CookieConsentBanner
+  page.tsx          # Landing page
+
+components/
+  dashboard-components/   # See ui-components.md
+  landing-page-components/
+  auth-components/
+  CookieConsentBanner.tsx
+  ThemeToggle.tsx
+  Navbar.tsx
+  SessionWrapper.tsx
+
+hooks/              # use-agreement-upload, use-agreement-analysis, use-agreement-chat
+lib/
+  db/mongoose.ts    # Cached MongoDB connection (ALWAYS import before model ops)
+  genai.ts          # OpenCode Zen client wrapper
+  rate-limit.ts     # Mongoose TTL-based rate limiter
+models/
+  agreement.model.ts
+  rate-limit.model.ts
+  user.model.ts
+types/              # next-auth.d.ts session augmentation, pdf-parse-fixed.d.ts
+proxy.ts            # Edge-runtime request guard (replaces middleware.ts)
 ```
 
 ---
 
-## 🧩 Architectural Decisions & Constraints
+## Critical Architectural Rules
 
-### 1. Database Connection Cache
-Next.js serverless functions spin up and down frequently. To prevent exhausting database connections, MongoDB connections are cached in `lib/db/mongoose.ts`. Always import `connectToDatabase` from this module before querying mongoose models in API routes or Server Actions.
-
-### 2. Mongoose Compilation Hook Sequence
-When defining hooks (e.g., password encryption pre-save hooks), **always register the hook on the schema before compiling the model** via `mongoose.model()`. Compiling first will cause the model to ignore any subsequently registered hooks.
-*Example:*
+### 1. DB Connection — always first
 ```ts
-const UserSchema = new Schema({ ... });
-UserSchema.pre("save", async function(next) { ... }); // Define first
-export const User = models.User || model("User", UserSchema); // Compile last
+import { connectToDatabase } from "@/lib/db/mongoose";
+await connectToDatabase(); // before any mongoose model operation
 ```
 
-### 3. Middleware Edge Runtime Limitation (Next.js 16 Proxy)
-Next.js 16 uses `proxy.ts` in the root of the project to handle request proxying and redirection (replacing the legacy `middleware.ts`). It runs on the Edge Runtime. Mongoose and other TCP-based Node.js libraries are **not compatible** with the Edge Runtime. Any rate limiting or database access must be performed inside route handlers (`app/api/`) or Server Actions rather than in the root `proxy.ts`.
+### 2. Mongoose Hook Registration Order
+Register hooks **before** `mongoose.model()`. Post-compile hooks are silently ignored.
+```ts
+const Schema = new Schema({...});
+Schema.pre("save", async fn);          // ← first
+export const Model = models.X || model("X", Schema); // ← last
+```
 
-### 4. Rate Limiting Strategy
-We implement a Mongoose-based rate limiting utility (`lib/rate-limit.ts`) backed by a dedicated `RateLimit` collection with a TTL index on `expireAt`. This ensures distributed compatibility across serverless functions without needing an external Redis instance.
-- `/api/agreements` (POST): 5 requests/minute per user
-- `/api/agreements/upload`: 10 requests/minute per IP
-- `/api/auth/signup`: 5 requests/hour per IP
+### 3. Edge Runtime — no Mongoose in proxy.ts
+`proxy.ts` runs on Edge Runtime. Never import Mongoose/Node TCP libs there. All DB/rate-limit logic goes in `app/api/` route handlers.
+
+### 4. Rate Limits (Mongoose TTL, no Redis needed)
+| Endpoint | Limit | Key |
+|---|---|---|
+| `POST /api/agreements` | 5 req/min per user ID | `rate_limit:agreements:create:{userId}` |
+| `POST /api/agreements/upload` | 10 req/min per IP | `rate_limit:agreements:upload:{ip}` |
+| `POST /api/auth/signup` | 5 req/hr per IP | `rate_limit:signup:{ip}` |
+
+### 5. NextAuth Session — user.id augmentation
+`types/next-auth.d.ts` extends the session to expose `user.id`. Always read user ID from `session.user.id`, not `session.user.email`.
 
 ---
 
-## ⚡ Development & Verification Commands
-- Run development server: `npm run dev`
-- Build production bundle: `npm run build`
-- Verify typescript types: `npx tsc --noEmit`
+## Development Commands
+```bash
+npm run dev          # start dev server
+npm run build        # production build
+npx tsc --noEmit     # type-check without emitting
+```
+
+---
+
+## Context Files (`.agents/context/`)
+| File | Covers |
+|---|---|
+| `architecture.md` | Data flow, API structure, AI engine config |
+| `rate-limiting.md` | Atomic rate-limit logic, IP resolution, anti-spoofing |
+| `ui-components.md` | Dashboard components, design tokens, layout patterns |
+| `frontend-flows.md` | Hook contracts, client-side upload/analysis/chat flows |
+| `legal-pages.md` | Privacy, Terms, Cookie Settings pages — routes + content scope |
