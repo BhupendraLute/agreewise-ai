@@ -245,7 +245,7 @@ export default function UploadPage() {
 				</div>
 
 				{/* Footer Details */}
-				<div className="px-6 md:px-8 py-4 bg-slate-50 dark:bg-slate-950 border-t border-slate-100 dark:border-slate-850 flex justify-between items-center text-slate-500 dark:text-slate-400">
+				<div className="px-6 md:px-8 py-4 bg-slate-50 dark:bg-slate-950 border-t border-slate-100 dark:border-slate-800 flex justify-between items-center text-slate-500 dark:text-slate-400">
 					<div className="flex items-center gap-2">
 						<Lock className="h-4 w-4 text-slate-400" />
 						<span className="text-[11px] font-semibold">Bank-level 256-bit encryption</span>
@@ -262,7 +262,7 @@ export default function UploadPage() {
 			<div className="grid grid-cols-1 md:grid-cols-3 gap-6">
 				{/* Bento Item 1 */}
 				<div className="bg-white/60 dark:bg-slate-900/40 border border-slate-200 dark:border-slate-800 p-6 rounded-xl space-y-3">
-					<div className="w-10 h-10 rounded bg-slate-100 dark:bg-slate-850 flex items-center justify-center text-slate-900 dark:text-white">
+					<div className="w-10 h-10 rounded bg-blue-50 dark:bg-blue-950/30 flex items-center justify-center text-blue-600 dark:text-blue-400">
 						<Shield className="h-5 w-5" />
 					</div>
 					<h3 className="font-bold text-base text-slate-900 dark:text-white">Privacy First</h3>
@@ -273,7 +273,7 @@ export default function UploadPage() {
 
 				{/* Bento Item 2 */}
 				<div className="bg-white/60 dark:bg-slate-900/40 border border-slate-200 dark:border-slate-800 p-6 rounded-xl space-y-3">
-					<div className="w-10 h-10 rounded bg-slate-100 dark:bg-slate-850 flex items-center justify-center text-slate-900 dark:text-white">
+					<div className="w-10 h-10 rounded bg-amber-50 dark:bg-amber-950/30 flex items-center justify-center text-amber-600 dark:text-amber-400">
 						<Zap className="h-5 w-5" />
 					</div>
 					<h3 className="font-bold text-base text-slate-900 dark:text-white">Rapid Insight</h3>
@@ -284,7 +284,7 @@ export default function UploadPage() {
 
 				{/* Bento Item 3 */}
 				<div className="bg-white/60 dark:bg-slate-900/40 border border-slate-200 dark:border-slate-800 p-6 rounded-xl space-y-3">
-					<div className="w-10 h-10 rounded bg-slate-100 dark:bg-slate-850 flex items-center justify-center text-slate-900 dark:text-white">
+					<div className="w-10 h-10 rounded bg-purple-50 dark:bg-purple-950/30 flex items-center justify-center text-purple-600 dark:text-purple-400">
 						<Brain className="h-5 w-5" />
 					</div>
 					<h3 className="font-bold text-base text-slate-900 dark:text-white">Context Aware</h3>
