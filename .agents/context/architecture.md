@@ -8,7 +8,7 @@ The application follows a standard Next.js 16 App Router structure backed by Mon
 ```mermaid
 graph TD
   User([Web User]) -->|Upload PDF or Paste Text| Frontend[Next.js App / Client Component]
-  Frontend -->|Upload/Analyze Request| RouteHandlers[API Routes /app/api/*]
+  Frontend -->|Upload/Analyze Request| RouteHandlers[API Routes /api/agreements/*]
   RouteHandlers -->|Query / Save| Database[(MongoDB Atlas)]
   RouteHandlers -->|Analyze Content| OpenCodeZen[OpenCode Zen API /big-pickle]
 ```
@@ -29,5 +29,11 @@ graph TD
 - **Model**: `big-pickle` (used via `"big-pickle"` model parameter in client requests).
 - **JSON Formatting**: Injected `"response_format": { "type": "json_object" }` in completions payload to enforce JSON outputs matching our schema.
 
-### C. Request Routing (Next.js 16 Proxy)
+### C. RESTful API Structure
+- **POST `/api/agreements`**: Accepts `agreement_text` raw body and processes it using OpenCode Zen AI to create and save a new simplified agreement.
+- **GET `/api/agreements/[id]`**: Retrieves a specific agreement.
+- **DELETE `/api/agreements/[id]`**: Deletes a specific agreement.
+- **POST `/api/agreements/upload`**: Temporary file upload handler to extract raw text from PDF contracts.
+
+### D. Request Routing (Next.js 16 Proxy)
 - Request interception and auth guards are configured in `proxy.ts` (which replaces the deprecated `middleware.ts` in Next.js 16) located in the project root.

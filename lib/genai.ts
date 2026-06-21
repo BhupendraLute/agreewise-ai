@@ -1,27 +1,22 @@
 import OpenAI from "openai";
 
-// Initialize OpenAI client pointing to OpenCode Zen API base URL
-const apiKey = process.env.OPENCODE_API_KEY!;
-if (!apiKey) {
-  throw new Error("OPENCODE_API_KEY is not defined in environment variables.");
-}
 export const openai = new OpenAI({
-  apiKey: apiKey,
-  baseURL: "https://opencode.ai/zen",
+  apiKey: process.env.OPENCODE_API_KEY || "dummy_key",
+  baseURL: process.env.OPENCODE_API_BASE_URL || "https://opencode.ai/zen/v1",
 });
 
-/**
- * OpenCode Zen API client helper using the OpenAI-compatible SDK.
- * Invokes the 'big-pickle' model to analyze legal document text.
- */
 export async function callOpenCodeZen(prompt: string): Promise<string> {
-  if (!process.env.OPENCODE_API_KEY) {
+  const apiKey = process.env.OPENCODE_API_KEY;
+  if (!apiKey) {
     throw new Error("OPENCODE_API_KEY is not defined in environment variables.");
   }
 
-  // Set the key dynamically on the client if it was initialized as empty
+  // Inject current runtime environment variables if they were set after compilation
   if (openai.apiKey === "dummy_key") {
-    openai.apiKey = process.env.OPENCODE_API_KEY;
+    openai.apiKey = apiKey;
+  }
+  if (process.env.OPENCODE_API_BASE_URL) {
+    openai.baseURL = process.env.OPENCODE_API_BASE_URL;
   }
 
   const response = await openai.chat.completions.create({
@@ -33,7 +28,7 @@ export async function callOpenCodeZen(prompt: string): Promise<string> {
       },
     ],
     response_format: { type: "json_object" },
-    temperature: 0.1, // Low temperature for high precision/JSON structural integrity
+    temperature: 0.1,
   });
 
   const content = response.choices[0]?.message?.content;

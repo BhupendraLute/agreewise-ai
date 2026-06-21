@@ -21,7 +21,7 @@ export function AgreementCard({ agreement }: { agreement: any }) {
 
   async function handleDelete() {
     try {
-      const res = await fetch(`/api/agreement/${agreement._id}`, {
+      const res = await fetch(`/api/agreements/${agreement._id}`, {
         method: "DELETE",
       });
 

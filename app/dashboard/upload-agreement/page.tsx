@@ -52,7 +52,7 @@ export default function UploadPage() {
 					formData.append("file", file!);
 
 					setStep(2);
-					const pdfResponse = await fetch("/api/upload/pdf", {
+					const pdfResponse = await fetch("/api/agreements/upload", {
 						method: "POST",
 						body: formData,
 					});
@@ -73,7 +73,7 @@ export default function UploadPage() {
 				}
 				setStep(3);
 
-				const res = await fetch("/api/analyze", {
+				const res = await fetch("/api/agreements", {
 					method: "POST",
 					headers: { "Content-Type": "application/json" },
 					body: JSON.stringify({ agreement_text: text }),

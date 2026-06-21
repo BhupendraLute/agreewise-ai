@@ -7,7 +7,7 @@ import { checkRateLimit, rateLimitResponse, getClientIp } from "@/lib/rate-limit
 
 export async function POST(req: Request) {
   const ip = getClientIp(req);
-  const rateLimitKey = `rate_limit:pdf_upload:${ip}`;
+  const rateLimitKey = `rate_limit:agreements:upload:${ip}`;
 
   // Rate limit: 10 uploads per minute (60,000 ms) per IP
   const limitResult = await checkRateLimit({
@@ -62,7 +62,7 @@ export async function POST(req: Request) {
 
     return NextResponse.json({ text });
   } catch (error) {
-    console.error("Error in /api/upload/pdf:", error);
+    console.error("Error in /api/agreements/upload:", error);
     return NextResponse.json(
       { error: "Failed to process PDF, please try again" },
       { status: 500 }

@@ -8,7 +8,7 @@ The rate limiter runs on MongoDB/Mongoose. This approach provides distributed, s
 ### Schema & TTL Index (`models/rate-limit.model.ts`)
 - **Collection**: `ratelimits`
 - **Fields**:
-  - `key` (string, unique): Uniquely identifies the client bucket (e.g. `rate_limit:signup:${ip}`).
+  - `key` (string, unique): Uniquely identifies the client bucket (e.g. `rate_limit:agreements:upload:${ip}`).
   - `points` (number): Tracks current request counts.
   - `expireAt` (Date): Represents the end of the current window.
 - **TTL Index**: A Mongoose TTL index is set on `expireAt` with `expireAfterSeconds: 0`. This allows MongoDB to automatically purge expired records in the background.
@@ -34,3 +34,13 @@ A major vulnerability in rate-limiters is IP spoofing (where clients set arbitra
   4. `x-forwarded-for` (Standard list - takes the first item)
 - **Anti-Bypass in Production**: If the project is running in production (`NODE_ENV === "production"`) and no IP can be resolved, **it throws an error** rather than returning `127.0.0.1`. This blocks request spoofing attempts that strip all headers.
 - **Local Fallback**: Returns `127.0.0.1` as a default only in local development.
+
+---
+
+## 3. Rate Limit Integrations & Configurations
+- **`/api/auth/signup`**: 5 requests per hour per IP.
+  - Key format: `rate_limit:signup:${ip}`
+- **`/api/agreements/upload`**: 10 requests per minute per IP.
+  - Key format: `rate_limit:agreements:upload:${ip}`
+- **`/api/agreements` (create)**: 5 requests per minute per user.
+  - Key format: `rate_limit:agreements:create:${session.user.id}`

@@ -39,7 +39,7 @@ export async function POST(req: Request) {
 		}
 
 		// Rate limit: 5 analysis requests per minute per user
-		const rateLimitKey = `rate_limit:analyze:${session.user.id}`;
+		const rateLimitKey = `rate_limit:agreements:create:${session.user.id}`;
 		const limitResult = await checkRateLimit({
 			key: rateLimitKey,
 			limit: 5,

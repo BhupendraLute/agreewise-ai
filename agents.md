@@ -17,7 +17,7 @@ AgreeWise is a Next.js web application designed to simplify complex legal docume
 - **Styling**: TailwindCSS 4, Shadcn/UI, Framer Motion
 - **Database**: MongoDB via Mongoose
 - **Authentication**: NextAuth (Credentials + Google/GitHub OAuth)
-- **AI Gateway**: OpenCode Zen API (using the `big-pickle` model)
+- **AI Gateway**: OpenCode Zen API (using the `big-pickle` model via the `openai` SDK)
 - **PDF Extraction**: `pdf-parse-fixed`
 
 ---
@@ -27,10 +27,10 @@ AgreeWise is a Next.js web application designed to simplify complex legal docume
 ├── app/
 │   ├── (auth)/               # Signup and Sign-in page routes
 │   ├── api/                  # Backend route handlers
-│   │   ├── agreement/        # CRUD operations for agreements
-│   │   ├── analyze/          # Core analysis endpoint (OpenCode Zen Integration)
-│   │   ├── auth/             # NextAuth endpoints & manual Signup endpoint
-│   │   └── upload/           # PDF parsing upload route
+│   │   ├── agreements/       # CRUD operations & PDF upload for agreements
+│   │   │   ├── [id]/         # GET and DELETE operations for a single agreement
+│   │   │   └── upload/       # PDF parsing upload route
+│   │   └── auth/             # NextAuth endpoints & manual Signup endpoint
 │   ├── dashboard/            # User dashboard layouts and panels
 │   ├── globals.css           # Global Tailwind 4 styles
 │   ├── layout.tsx            # Global layout wrapper
@@ -39,7 +39,7 @@ AgreeWise is a Next.js web application designed to simplify complex legal docume
 ├── helpers/                  # Utilities (e.g. PDF parsing helpers)
 ├── lib/                      # Core configs & client instances
 │   ├── db/                   # MongoDB connection management
-│   ├── genai.ts              # OpenCode Zen client wrapper
+│   ├── genai.ts              # OpenCode Zen client wrapper (OpenAI SDK)
 │   └── rate-limit.ts         # Mongoose-based rate limiting helper
 ├── models/                   # Mongoose collection models
 │   ├── agreement.model.ts    # Agreement schema
@@ -64,13 +64,13 @@ UserSchema.pre("save", async function(next) { ... }); // Define first
 export const User = models.User || model("User", UserSchema); // Compile last
 ```
 
-### 3. Middleware Edge Runtime Limitation
-Next.js `middleware.ts` runs on the Edge Runtime. Mongoose and other TCP-based Node.js libraries are **not compatible** with the Edge Runtime. Any rate limiting or database access must be performed inside route handlers (`app/api/`) or Server Actions rather than in the root middleware.
+### 3. Middleware Edge Runtime Limitation (Next.js 16 Proxy)
+Next.js 16 uses `proxy.ts` in the root of the project to handle request proxying and redirection (replacing the legacy `middleware.ts`). It runs on the Edge Runtime. Mongoose and other TCP-based Node.js libraries are **not compatible** with the Edge Runtime. Any rate limiting or database access must be performed inside route handlers (`app/api/`) or Server Actions rather than in the root `proxy.ts`.
 
 ### 4. Rate Limiting Strategy
 We implement a Mongoose-based rate limiting utility (`lib/rate-limit.ts`) backed by a dedicated `RateLimit` collection with a TTL index on `expireAt`. This ensures distributed compatibility across serverless functions without needing an external Redis instance.
-- `/api/analyze`: 5 requests/minute per user/IP
-- `/api/upload/pdf`: 10 requests/minute per IP
+- `/api/agreements` (POST): 5 requests/minute per user
+- `/api/agreements/upload`: 10 requests/minute per IP
 - `/api/auth/signup`: 5 requests/hour per IP
 
 ---
