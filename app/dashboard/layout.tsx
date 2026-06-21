@@ -1,10 +1,12 @@
 import { DashboardSidebar } from "@/components/dashboard-components/DashboardSidebar"
+import { ScrollToTop } from "@/components/dashboard-components/ScrollToTop"
 import { Separator } from "@/components/ui/separator"
 import {
 	SidebarInset,
 	SidebarProvider,
 	SidebarTrigger,
 } from "@/components/ui/sidebar"
+import { ThemeToggle } from "@/components/ThemeToggle"
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import Link from "next/link";
@@ -49,7 +51,9 @@ export default async function DashboardLayout({ children }: { children: React.Re
 						<button className="p-2 text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-slate-950 rounded-full transition-all" title="Help Center">
 							<HelpCircle className="h-4 w-4" />
 						</button>
-						
+
+						<ThemeToggle />
+
 						<Separator
 							orientation="vertical"
 							className="h-4 bg-slate-200 dark:bg-slate-800"
@@ -80,6 +84,9 @@ export default async function DashboardLayout({ children }: { children: React.Re
 				<main className="flex-1 flex flex-col p-4 lg:p-6 overflow-y-auto">
 					{children}
 				</main>
+
+				{/* Floating Scroll-to-Top */}
+				<ScrollToTop />
 			</SidebarInset>
 		</SidebarProvider>
 	)
