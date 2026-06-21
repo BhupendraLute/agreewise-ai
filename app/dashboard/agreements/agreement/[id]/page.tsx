@@ -4,12 +4,12 @@ import { Agreement } from "@/models/agreement.model";
 import { User } from "@/models/user.model";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
-import {
-	Accordion,
-	AccordionContent,
-	AccordionItem,
-	AccordionTrigger,
-} from "@/components/ui/accordion";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Badge } from "@/components/ui/badge";
+import { AgreementAnalysisDashboard } from "@/components/dashboard-components/AgreementAnalysisDashboard";
+import { AgreementAgentChat } from "@/components/dashboard-components/AgreementAgentChat";
+import { BarChart3, MessageSquareText, FileText, ChevronRight } from "lucide-react";
+import Link from "next/link";
 
 export default async function AgreementPage({
 	params,
@@ -37,162 +37,72 @@ export default async function AgreementPage({
 		notFound();
 	}
 
+	// Parse it safely for client component hydration
+	const agreementData = JSON.parse(JSON.stringify(agreement));
+
 	return (
-		<div className="max-w-5xl mx-auto py-10 px-4">
-			{/* Title and Summary */}
-			<h1 className="text-2xl md:text-3xl font-bold tracking-tight text-foreground mb-4">
-				{agreement.title}
-			</h1>
-			<fieldset className="bg-card/70 field-sizing-content border border-border rounded-2xl p-4 mb-6">
-				<legend className="py-2 px-4 bg-primary font-semibold rounded-lg">Agreement Summary</legend>
-				<p className="text-muted-foreground mb-8">
-					{agreement.summary}
+		<div className="max-w-6xl mx-auto py-6 px-4 space-y-6 animate-fade-in duration-200">
+			{/* Breadcrumbs / Back button */}
+			<div className="flex items-center gap-2 text-sm text-muted-foreground">
+				<Link href="/dashboard/agreements" className="hover:text-primary transition font-medium">
+					Agreements
+				</Link>
+				<ChevronRight className="h-4 w-4 shrink-0" />
+				<span className="text-foreground font-semibold truncate max-w-[200px] md:max-w-[400px]">
+					{agreementData.title}
+				</span>
+			</div>
+
+			{/* Page Header */}
+			<div className="border-b border-border/80 pb-4">
+				<h1 className="text-2xl md:text-3xl font-extrabold tracking-tight text-foreground">
+					{agreementData.title}
+				</h1>
+				<p className="text-xs text-muted-foreground mt-1">
+					Processed on {new Date(agreementData.createdAt).toLocaleDateString()}
 				</p>
-			</fieldset>
+			</div>
 
-			{/* Clauses */}
-			<h2 className="text-2xl font-semibold text-foreground mb-6">
-				Clauses
-			</h2>
-			<Accordion type="single" collapsible className="space-y-6">
-				{agreement.clauses.map((clause: any, index: number) => (
-					<AccordionItem
-						value={`Clause-${index + 1}`}
-						key={clause.clause_number}
-						className="bg-card/35 border border-border rounded-xl shadow-sm py-2 px-6 group"
-					>
-						<AccordionTrigger className="hover:no-underline cursor-pointer items-center">
-							<div className="flex flex-col">
-								<h3 className="font-semibold text-lg text-foreground mb-3">
-									Clause-{clause.clause_number}
-								</h3>
-								<p className="text-sm text-muted-foreground group-hover:text-foreground group-active:text-foreground group-focus:text-foreground transition duration-100 mb-3">
-									{clause.original_text}
-								</p>
-							</div>
-						</AccordionTrigger>
-						<AccordionContent className="">
-							<p className="mb-4 text-foreground">
-                <span className="text-base text-primary">Simple Description:</span>
-                <br />
-								<span className="ml-2">{clause.simplified_text}</span>
-							</p>
+			{/* Tabs Layout */}
+			<Tabs defaultValue="analysis" className="w-full">
+				<TabsList className="grid grid-cols-3 max-w-md mb-6">
+					<TabsTrigger value="analysis" className="flex items-center justify-center gap-1.5">
+						<BarChart3 className="h-4 w-4" />
+						Overview
+					</TabsTrigger>
+					<TabsTrigger value="chat" className="flex items-center justify-center gap-1.5">
+						<MessageSquareText className="h-4 w-4" />
+						AI Workspace
+					</TabsTrigger>
+					<TabsTrigger value="document" className="flex items-center justify-center gap-1.5">
+						<FileText className="h-4 w-4" />
+						Full Text
+					</TabsTrigger>
+				</TabsList>
 
-							{clause.obligations.length > 0 && (
-								<div className="mb-4">
-									<h4 className="font-medium text-primary mb-1">
-										Obligations:
-									</h4>
-									<ul className="list-disc ml-5 space-y-1 text-sm text-foreground">
-										{clause.obligations.map(
-											(o: string, i: number) => (
-												<li key={i}>{o}</li>
-											)
-										)}
-									</ul>
-								</div>
-							)}
+				<TabsContent value="analysis" className="focus-visible:outline-none">
+					<AgreementAnalysisDashboard agreement={agreementData} />
+				</TabsContent>
 
-							{clause.rights.length > 0 && (
-								<div className="mb-4">
-									<h4 className="font-medium text-primary mb-1">
-										Rights:
-									</h4>
-									<ul className="list-disc ml-5 space-y-1 text-sm text-foreground">
-										{clause.rights.map(
-											(r: string, i: number) => (
-												<li key={i}>{r}</li>
-											)
-										)}
-									</ul>
-								</div>
-							)}
+				<TabsContent value="chat" className="focus-visible:outline-none">
+					<AgreementAgentChat agreement={agreementData} />
+				</TabsContent>
 
-							{clause.risks.length > 0 && (
-								<div className="mb-4">
-									<h4 className="font-medium text-primary mb-1">
-										Risks:
-									</h4>
-									<ul className="list-disc ml-5 space-y-2 text-sm">
-										{clause.risks.map(
-											(
-												risk: {
-													risk_level: string;
-													risk: string;
-													solution: string;
-												},
-												i: number
-											) => (
-												<li
-													key={i}
-													className="text-foreground"
-												>
-													<span
-														className={`font-bold ${
-															risk.risk_level ===
-															"high"
-																? "text-red-500"
-																: risk.risk_level ===
-																  "medium"
-																? "text-yellow-500"
-																: "text-green-500"
-														} px-2 rounded`}
-													>
-														{risk.risk_level}:
-													</span>{" "}
-													{risk.risk}
-													<br />
-													<span className="text-foreground">
-														<span className="font-semibold inline-block mt-2 ml-2 text-primary">
-															Solution:
-														</span>{" "}
-														{risk.solution}
-													</span>
-												</li>
-											)
-										)}
-									</ul>
-								</div>
-							)}
-
-							<p className="text-base text-foreground bg-green-500/45 rounded-2xl py-4 px-6 leading-relaxed flex flex-1 gap-2">
-								<span>
-									<span className="w-fit text-foreground rounded p-1 font-bold leading-tight text-nowrap">
-										Tip :
-									</span>
-								</span>{" "}
-								<span className="w-full">{clause.tip}</span>
-							</p>
-						</AccordionContent>
-					</AccordionItem>
-				))}
-			</Accordion>
-
-			{/* Full Agreement Text */}
-			<Accordion
-				type="single"
-				collapsible
-				className="mt-10 mb-4 rounded-2xl border border-accent"
-			>
-				<AccordionItem value="agreement-text">
-					<AccordionTrigger className="hover:no-underline py-2 px-6 cursor-pointer items-center">
-						<h2 className="text-2xl font-semibold text-foreground">
-							Full Agreement Text
-						</h2>
-					</AccordionTrigger>
-					<AccordionContent className="mx-6 mt-2">
-						<pre className="whitespace-pre-wrap p-5 rounded-xl bg-muted/30 text-foreground text-base">
-							{agreement.agreement_text}
+				<TabsContent value="document" className="focus-visible:outline-none">
+					<div className="space-y-4 border border-border rounded-2xl p-6 bg-card/30 shadow-inner">
+						<div className="flex justify-between items-center pb-2 border-b border-border/60">
+							<h3 className="font-bold text-foreground">Full Agreement Document</h3>
+							<Badge variant="secondary" className="text-xs">
+								{agreementData.category}
+							</Badge>
+						</div>
+						<pre className="whitespace-pre-wrap p-6 rounded-xl bg-muted/20 text-foreground text-sm border border-border/60 leading-relaxed font-sans overflow-x-auto max-h-[60vh] scrollbar-thin">
+							{agreementData.agreement_text}
 						</pre>
-					</AccordionContent>
-				</AccordionItem>
-			</Accordion>
-
-			{/* Metadata */}
-			<p className="text-sm text-muted-foreground mt-8">
-				Category: {agreement.category} | Created on:{" "}
-				{new Date(agreement.createdAt).toLocaleDateString()}
-			</p>
+					</div>
+				</TabsContent>
+			</Tabs>
 		</div>
 	);
 }
+

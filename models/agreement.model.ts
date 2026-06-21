@@ -1,6 +1,12 @@
 import { Schema, Document, model, models } from "mongoose";
 
 // ---- Interfaces ----
+export interface IMessage {
+  role: "user" | "assistant";
+  content: string;
+  timestamp?: Date;
+}
+
 export interface IRisk {
   risk_level: "low" | "medium" | "high";
   risk: string;
@@ -24,6 +30,7 @@ export interface IAgreement extends Document {
   agreement_text: string;
   summary: string;
   category: string;
+  chatHistory: IMessage[];
 }
 
 // ---- Sub-schemas ----
@@ -69,6 +76,13 @@ const AgreementSchema = new Schema<IAgreement>(
     },
     summary: { type: String },
     category: { type: String },
+    chatHistory: [
+      {
+        role: { type: String, enum: ["user", "assistant"], required: true },
+        content: { type: String, required: true },
+        timestamp: { type: Date, default: Date.now },
+      },
+    ],
   },
   { timestamps: true }
 );

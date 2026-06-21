@@ -47,7 +47,7 @@ export function AgreementCard({ agreement }: { agreement: any }) {
         </p>
 
         <div className="flex items-center justify-between text-xs text-muted-foreground mt-4">
-          <span className="px-2 py-1 rounded-md bg-muted text-foreground">
+          <span className="px-2 py-0.5 rounded-full font-bold bg-primary/5 text-primary border border-primary/10">
             {agreement.category}
           </span>
           <span>
