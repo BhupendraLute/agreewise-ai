@@ -2,10 +2,13 @@ import { NextRequest, NextResponse } from "next/server";
 import { connectToDatabase } from "@/lib/db/mongoose";
 import { Agreement } from "@/models/agreement.model";
 import { getServerSession } from "next-auth";
-import { authOptions } from "../../auth/[...nextauth]/route";
+import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import { User } from "@/models/user.model";
 
-export async function GET(req: NextRequest, context: { params: Promise<{ id: string }> }) {
+export async function GET(
+	req: NextRequest,
+	context: { params: Promise<{ id: string }> }
+) {
 	const { id } = await context.params;
 	const session = await getServerSession(authOptions);
 

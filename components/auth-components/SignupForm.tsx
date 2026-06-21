@@ -1,57 +1,25 @@
+"use client";
+
 import GoogleButton from "./GoogleButton";
 import GithubButton from "./GithubButton";
 import { Separator } from "../ui/separator";
 import { Input } from "../ui/input";
 import { Button } from "../ui/button";
 import { FaEnvelope, FaEye, FaEyeSlash, FaKey, FaUser } from "react-icons/fa6";
-import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useSignupForm } from "@/hooks/use-signup-form";
 
 const SignupForm = () => {
-	const [showPassword, setShowPassword] = useState(false);
-	const [form, setForm] = useState({
-		name: "",
-		email: "",
-		password: "",
-		confirmPassword: "",
-	});
-	const [error, setError] = useState("");
-	const [loading, setLoading] = useState(false);
-	const router = useRouter();
-
-	const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-		setForm({ ...form, [e.target.name]: e.target.value });
-	};
-
-	const handleSubmit = async (e: React.FormEvent) => {
-		e.preventDefault();
-		setError("");
-
-		if (form.password !== form.confirmPassword) {
-			setError("Passwords do not match");
-			return;
-		}
-
-		setLoading(true);
-		try {
-			const res = await fetch("/api/auth/signup", {
-				method: "POST",
-				headers: { "Content-Type": "application/json" },
-				body: JSON.stringify(form),
-			});
-
-			const data = await res.json();
-			if (!res.ok) throw new Error(data.message || "Failed to sign up");
-
-			router.push("/auth/signin");
-		} catch (err: any) {
-			setError(err.message);
-		} finally {
-			setLoading(false);
-		}
-	};
+	const {
+		showPassword,
+		setShowPassword,
+		form,
+		error,
+		loading,
+		handleChange,
+		handleSubmit,
+	} = useSignupForm();
 
 	return (
 		<div className="flex flex-col items-center rounded-md shadow-md bg-card/40 overflow-hidden w-full max-w-[520px] mx-auto">

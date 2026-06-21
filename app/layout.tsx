@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "../components/theme-provider";
-import { ThemeToggle } from "../components/ThemeToggle";
+import { CookieConsentBanner } from "../components/CookieConsentBanner";
 import SessionWrapper from "@/components/SessionWrapper";
 
 const geistSans = Geist({
@@ -43,10 +43,7 @@ export default function RootLayout({
 						disableTransitionOnChange
 					>
 						{children}
-
-						<div className="fixed bottom-2 right-2">
-							<ThemeToggle />
-						</div>
+						<CookieConsentBanner />
 					</ThemeProvider>
 				</SessionWrapper>
 			</body>

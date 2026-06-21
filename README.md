@@ -1,106 +1,160 @@
-# AgreeWise 📝🤝  
-**Demystifying Legal Documents with Generative AI**
+# AgreeWise 📝🤝
+
+> **Demystifying Legal Documents with Generative AI**
+
+AgreeWise is a modern Next.js 16 web application designed to simplify complex legal documents—such as rental agreements, loan contracts, and terms of service—into clear, plain language. By leverage of **OpenCode Zen AI**, AgreeWise automatically identifies, parses, and presents key terms, obligations, rights, risks, and actionable tips in an intuitive dashboard.
 
 ---
 
-## 🚀 Overview  
-**AgreeWise** is a web application that simplifies complex legal documents like rental agreements, loan contracts, and employment terms into **clear, plain language**.  
+## ⚡ Features
 
-With the power of **Google Gemini (Generative AI)**, AgreeWise breaks down legal jargon into **Obligations, Rights, Risks, and Tips**, empowering users to make confident, informed decisions.  
-
----
-
-## ✨ Key Features  
-- 📂 **Upload or Paste Agreements** — Support for PDF and plain text input.  
-- ⚡ **AI-Powered Simplification** — Automatically converts legal clauses into clear language.  
-- 📑 **Clause Insights** — Categorization into obligations, rights, risks, and actionable tips.  
-- 🔍 **Dashboard** — Manage and explore agreements in one place.  
-- 🛡️ **Secure & Private** — User authentication and isolated storage.  
-- 🌗 **Dark & Light Mode** — Modern UI with theme flexibility.  
-
----
-
-## 🧩 Process Flow  
-1. **User Uploads** agreement (PDF or text).  
-2. **Backend Preprocessing** (PDF parsing or raw text handling).  
-3. **AI Model (Gemini API)** simplifies and categorizes clauses.  
-4. **Database (MongoDB)** stores agreements and results.  
-5. **User Dashboard** displays simplified insights in a clear, actionable format.  
+- 📂 **In-Process PDF Parsing**: Seamlessly processes PDF documents on the server using `pdf-parse-fixed`, with no external networks or files stored.
+- 🤖 **AI-Powered Simplification**: Leverages the OpenCode Zen API (`model: big-pickle`) via the OpenAI SDK to break down dense legalese.
+- 📑 **Structured Insights**: Automatically classifies document clauses into four key areas:
+  - **Simplified Description**: A plain English translation of the clause.
+  - **Obligations & Rights**: Clear callouts of what you must do vs. what you are entitled to.
+  - **Risks**: Potential pitfalls categorized by severity (High, Medium, Low) alongside realistic mitigation solutions.
+  - **Actionable Tips**: Quick, practical advice for dealing with specific clauses.
+- 📊 **Interactive Dashboard**: Effortlessly filter and search through past agreements by date, category, or status.
+- 🛡️ **Secure & Authenticated**: Integrated user authentication using NextAuth with Google, GitHub, and email/password options.
+- 🌗 **Premium Responsive Design**: Sleek dark and light mode UI featuring OKLCH color palettes, smooth hover interactions, and micro-animations built with TailwindCSS 4 and Framer Motion.
+- 🍪 **GDPR/Privacy Compliant**: Complete with interactive cookie preference controls, privacy policy, and terms of service.
 
 ---
 
-## 🏗️ System Architecture  
-- **Frontend**: Next.js, TailwindCSS, Shadcn/UI, Framer Motion  
-- **Backend**: Next.js API Routes (Node.js)  
-- **AI Layer**: Google Gemini API (Generative AI for NLP tasks)  
-- **Database**: MongoDB Atlas  
-- **Authentication**: NextAuth (Google/GitHub sign-in)  
-- **Hosting**: Vercel  
-- **File Processing**: pdf-parse + `/tmp` storage for serverless compatibility  
+## 🏗️ System Architecture & Data Flow
 
----
-
-## ⚙️ Installation & Setup  
-
-### 1. Clone Repository  
-```bash
-git clone https://github.com/your-username/agreewise.git
-cd agreewise
+```
+                  ┌──────────────────────┐
+                  │    User Browser      │
+                  └──────────┬───────────┘
+                             │
+                  (Upload PDF / Paste Text)
+                             │
+                             ▼
+               ┌───────────────────────────┐
+               │  POST /api/agreements...  │
+               └─────────────┬─────────────┘
+                             │
+                     (pdf-parse-fixed)
+                             │
+                             ▼
+               ┌───────────────────────────┐
+               │    OpenCode Zen API       │
+               │   (model: big-pickle)     │
+               └─────────────┬─────────────┘
+                             │
+                   (JSON Clause Structure)
+                             │
+                             ▼
+               ┌───────────────────────────┐
+               │     MongoDB Database      │
+               └───────────────────────────┘
 ```
 
-### 2. Install Dependencies  
+### Stack Components
+
+| Layer | Technologies Used |
+|---|---|
+| **Framework** | Next.js 16 (App Router, Turbopack) |
+| **Styling** | TailwindCSS 4, Shadcn/UI |
+| **Animation** | Framer Motion (`motion`) |
+| **Database** | MongoDB via Mongoose |
+| **Auth** | NextAuth (Credentials + Google/GitHub OAuth) |
+| **AI Gateway** | OpenAI SDK connecting to OpenCode Zen API |
+| **File Parser** | `pdf-parse-fixed` (in-process utility) |
+
+---
+
+## ⚙️ Getting Started
+
+### 1. Clone & Install
+
 ```bash
+# Clone the repository
+git clone https://github.com/BhupendraLute/agreewise-ai.git
+cd agreewise-ai
+
+# Install the dependencies
 npm install
 ```
 
-### 3. Setup Environment Variables  
-Create a `.env.local` file:  
-```bash
+### 2. Configure Environment Variables
+
+Create a `.env` file in the root of the project and populate it with the following configuration:
+
+```env
 APP_URL=http://localhost:3000
 NEXT_PUBLIC_BASE_URL=http://localhost:3000
 
-# Authentication
-GITHUB_CLIENT_ID=
-GITHUB_CLIENT_SECRET=
-GOOGLE_CLIENT_ID=
-GOOGLE_CLIENT_SECRET=
-NEXTAUTH_SECRET=
+# Authentication (NextAuth)
+GITHUB_CLIENT_ID=your_github_client_id
+GITHUB_CLIENT_SECRET=your_github_client_secret
+GOOGLE_CLIENT_ID=your_google_client_id
+GOOGLE_CLIENT_SECRET=your_google_client_secret
+NEXTAUTH_SECRET=your_nextauth_secret_key
 NEXTAUTH_URL=http://localhost:3000
 
-# Database
-MONGODB_URI=
+# Database Connection (MongoDB)
+MONGODB_URI=mongodb+srv://username:password@cluster.mongodb.net/dbname
 
-# Gemini API Key
-GEMINI_API_KEY=
+# OpenCode Zen API
+OPENCODE_API_KEY=your_opencode_api_key_here
 ```
 
-### 4. Run Development Server  
+### 3. Run the App
+
+Start the development server:
 ```bash
 npm run dev
 ```
 
-App runs on [http://localhost:3000](http://localhost:3000).
+Build the application for production:
+```bash
+npm run build
+```
 
 ---
 
-## 🧪 Usage  
-1. **Sign in** with Google/GitHub.  
-2. **Upload** your agreement (PDF or paste text).  
-3. Let AI **analyze & simplify** the clauses.  
-4. Explore results in your **dashboard** with tips, risks, and rights.  
+## 🔒 Security & Rate Limiting
+
+AgreeWise AI features server-side rate limits using a custom MongoDB TTL mechanism:
+* **Create Agreement (`POST /api/agreements`)**: Max 5 requests/minute per authenticated user.
+* **Upload PDF (`POST /api/agreements/upload`)**: Max 10 requests/minute per client IP address.
+* **Sign Up (`POST /api/auth/signup`)**: Max 5 registrations/hour per client IP address.
+
+All database operations and models enforce connection safety using a centralized MongoDB connector helper (`lib/db/mongoose.ts`).
 
 ---
 
-## 🔮 Future Improvements  
-- 🗣️ Multi-language support (English + Indian languages).  
-- 📊 Risk scoring and visualization for agreements.  
-- 🤖 Chat-style Q&A with agreement clauses.  
-- 🔐 End-to-end encryption for uploaded documents.  
+## 📂 Project Structure
+
+```
+├── app/
+│   ├── (auth)/             # Authentication views (signin/signup)
+│   ├── api/
+│   │   ├── agreements/     # Agreements CRUD and upload routes
+│   │   └── auth/           # NextAuth configuration & registration
+│   ├── dashboard/          # Dashboard home, agreement viewer, & uploads
+│   ├── privacy/            # Privacy Policy
+│   ├── terms/              # Terms of Service
+│   ├── cookie-settings/    # Cookie Settings
+│   ├── globals.css         # TailwindCSS 4 tokens (oklch colors)
+│   └── page.tsx            # Marketing landing page
+├── components/             # Reusable UI widgets and layout modules
+├── hooks/                  # Upload, analysis, and chat React hooks
+├── lib/                    # Mongo DB helper, Rate-limiting, & OpenCode client
+├── models/                 # Mongoose schemas (Agreement, User, RateLimit)
+└── proxy.ts                # Edge-runtime middleware guard
+```
 
 ---
 
-## 👨‍💻 Team  
-**Legit Coders**  
-Hackathon Project for *GenAI Exchange Hackathon*.  
+## 👩‍💻 Context for Contributors
 
----
+If you are developing or contributing to AgreeWise, refer to the documentation inside `.agents/context/` for specific guidelines:
+- [Architecture Details](.agents/context/architecture.md) — API mapping and data flows.
+- [Rate Limiting Logic](.agents/context/rate-limiting.md) — TTL schema and rules.
+- [UI Components & Design System](.agents/context/ui-components.md) — Custom styling guidelines.
+- [Frontend Flows & Hooks](.agents/context/frontend-flows.md) — Hook specifications.
+- [Legal Compliance Pages](.agents/context/legal-pages.md) — Privacy/Cookie structure.

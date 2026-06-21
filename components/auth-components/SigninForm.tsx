@@ -1,43 +1,27 @@
-"use client"
-import GoogleButton from "./GoogleButton"
-import GithubButton from "./GithubButton"
-import { Separator } from "../ui/separator"
-import { Input } from "../ui/input"
-import { Button } from "../ui/button"
-import { FaEnvelope, FaEye, FaEyeSlash, FaKey } from "react-icons/fa6"
-import { useState } from "react"
-import Image from "next/image"
-import Link from "next/link"
-import { signIn } from "next-auth/react"
-import { useRouter } from "next/navigation"
+"use client";
+
+import GoogleButton from "./GoogleButton";
+import GithubButton from "./GithubButton";
+import { Separator } from "../ui/separator";
+import { Input } from "../ui/input";
+import { Button } from "../ui/button";
+import { FaEnvelope, FaEye, FaEyeSlash, FaKey } from "react-icons/fa6";
+import Image from "next/image";
+import Link from "next/link";
+import { useSigninForm } from "@/hooks/use-signin-form";
 
 const SigninForm = () => {
-  const [showPassword, setShowPassword] = useState(false)
-  const [email, setEmail] = useState("")
-  const [password, setPassword] = useState("")
-  const [error, setError] = useState("")
-  const [loading, setLoading] = useState(false)
-  const router = useRouter()
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
-    setError("")
-    setLoading(true)
-
-    const result = await signIn("credentials", {
-      redirect: false,
-      email,
-      password,
-    })
-
-    setLoading(false)
-
-    if (result?.error) {
-      setError(result.error)
-    } else {
-      router.push("/")
-    }
-  }
+  const {
+    showPassword,
+    setShowPassword,
+    email,
+    setEmail,
+    password,
+    setPassword,
+    error,
+    loading,
+    handleSubmit,
+  } = useSigninForm();
 
   return (
     <div className="flex flex-col items-center rounded-md shadow-md bg-card/40 overflow-hidden w-full max-w-[520px] mx-auto">
@@ -132,7 +116,7 @@ const SigninForm = () => {
         </Link>
       </div>
     </div>
-  )
-}
+  );
+};
 
-export default SigninForm
+export default SigninForm;

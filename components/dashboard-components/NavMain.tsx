@@ -27,7 +27,7 @@ export function NavMain({
 				{items.map((item) => (
 					<SidebarMenuItem key={item.title}>
 						<Link href={item.url} className="text-foreground font-semibold text-lg">
-							<SidebarMenuButton tooltip={item.title}>
+							<SidebarMenuButton tooltip={item.title} isActive={item.isActive}>
 								{item.icon && <item.icon />}
 								<span>{item.title}</span>
 							</SidebarMenuButton>

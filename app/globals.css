@@ -42,13 +42,13 @@
   --chart-4: oklch(0.83 0.19 84.429);
   --chart-5: oklch(0.77 0.18 70.08);
 
-  --sidebar: oklch(0.98 0 0);
+  --sidebar: oklch(0.96 0.005 255);
   --sidebar-foreground: oklch(0.27 0.03 255);
   --sidebar-primary: oklch(0.59 0.25 259);
   --sidebar-primary-foreground: oklch(1 0 0);
-  --sidebar-accent: oklch(0.96 0.01 255);
+  --sidebar-accent: oklch(0.92 0.01 255);
   --sidebar-accent-foreground: oklch(0.27 0.03 255);
-  --sidebar-border: oklch(0.92 0.01 255);
+  --sidebar-border: oklch(0.90 0.01 255);
   --sidebar-ring: oklch(0.59 0.25 259);
 }
 
