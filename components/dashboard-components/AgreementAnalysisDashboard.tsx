@@ -181,7 +181,11 @@ export function AgreementAnalysisDashboard({ agreement }: Props) {
                         <Cell key={`cell-${index}`} fill={entry.color} />
                       ))}
                     </Pie>
-                    <Tooltip contentStyle={{ background: "oklch(0.28 0.02 255)", border: "none", borderRadius: "8px", color: "#fff" }} />
+                    <Tooltip 
+                      contentStyle={{ background: "oklch(0.28 0.02 255)", border: "none", borderRadius: "8px", color: "#fff" }} 
+                      itemStyle={{ color: "#fff" }}
+                      labelStyle={{ color: "#fff" }}
+                    />
                     <Legend verticalAlign="bottom" height={36} />
                   </PieChart>
                 </ResponsiveContainer>
@@ -212,7 +216,12 @@ export function AgreementAnalysisDashboard({ agreement }: Props) {
                   <CartesianGrid strokeDasharray="3 3" vertical={false} opacity={0.2} />
                   <XAxis dataKey="name" stroke="oklch(0.44 0.03 255)" fontSize={12} tickLine={false} />
                   <YAxis stroke="oklch(0.44 0.03 255)" fontSize={12} tickLine={false} axisLine={false} />
-                  <Tooltip cursor={{ fill: "rgba(0, 0, 0, 0.05)" }} contentStyle={{ background: "oklch(0.28 0.02 255)", border: "none", borderRadius: "8px", color: "#fff" }} />
+                  <Tooltip 
+                    cursor={{ fill: "rgba(0, 0, 0, 0.05)" }} 
+                    contentStyle={{ background: "oklch(0.28 0.02 255)", border: "none", borderRadius: "8px", color: "#fff" }} 
+                    itemStyle={{ color: "#fff" }}
+                    labelStyle={{ color: "#fff" }}
+                  />
                   <Bar dataKey="count" radius={[4, 4, 0, 0]}>
                     {breakdownBarData.map((entry, idx) => (
                       <Cell key={`cell-${idx}`} fill={entry.fill} />
