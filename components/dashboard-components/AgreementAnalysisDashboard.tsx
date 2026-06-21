@@ -1,6 +1,5 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   PieChart,
@@ -15,8 +14,9 @@ import {
   Legend,
   ResponsiveContainer,
 } from "recharts";
-import { AlertTriangle, ShieldCheck, HelpCircle, FileText, ArrowRight, Lightbulb } from "lucide-react";
+import { AlertTriangle, ShieldCheck, HelpCircle, FileText, Lightbulb } from "lucide-react";
 import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from "@/components/ui/accordion";
+import { useAgreementAnalysis } from "@/hooks/use-agreement-analysis";
 
 interface RiskItem {
   risk_level: "low" | "medium" | "high";
@@ -49,11 +49,18 @@ interface Props {
 }
 
 export function AgreementAnalysisDashboard({ agreement }: Props) {
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
+  const {
+    mounted,
+    totalClauses,
+    totalObligations,
+    totalRights,
+    highRisks,
+    mediumRisks,
+    totalRisks,
+    allRisksList,
+    riskPieData,
+    breakdownBarData,
+  } = useAgreementAnalysis(agreement);
 
   if (!mounted) {
     return (
@@ -62,42 +69,6 @@ export function AgreementAnalysisDashboard({ agreement }: Props) {
       </div>
     );
   }
-
-  // Calculate metrics
-  const totalClauses = agreement.clauses.length;
-  let totalObligations = 0;
-  let totalRights = 0;
-  let highRisks = 0;
-  let mediumRisks = 0;
-  let lowRisks = 0;
-  const allRisksList: { clauseNum: number; risk: RiskItem }[] = [];
-
-  agreement.clauses.forEach((c) => {
-    totalObligations += c.obligations.length;
-    totalRights += c.rights.length;
-    c.risks.forEach((r) => {
-      if (r.risk_level === "high") highRisks++;
-      else if (r.risk_level === "medium") mediumRisks++;
-      else lowRisks++;
-
-      allRisksList.push({ clauseNum: c.clause_number, risk: r });
-    });
-  });
-
-  const totalRisks = highRisks + mediumRisks + lowRisks;
-
-  // Chart data
-  const riskPieData = [
-    { name: "High Risk", value: highRisks, color: "oklch(0.65 0.25 29)" }, // red
-    { name: "Medium Risk", value: mediumRisks, color: "oklch(0.79 0.16 75)" }, // amber/yellow
-    { name: "Low Risk", value: lowRisks, color: "oklch(0.69 0.17 162)" }, // green
-  ].filter((d) => d.value > 0);
-
-  const breakdownBarData = [
-    { name: "Obligations", count: totalObligations, fill: "oklch(0.59 0.25 259)" }, // primary blue
-    { name: "Rights", count: totalRights, fill: "oklch(0.72 0.14 180)" }, // secondary teal
-    { name: "Risks", count: totalRisks, fill: "oklch(0.65 0.25 29)" }, // red
-  ];
 
   return (
     <div className="space-y-8 animate-fade-in duration-200">
