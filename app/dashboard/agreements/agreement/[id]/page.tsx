@@ -133,7 +133,7 @@ export default async function AgreementPage({
 															"high"
 																? "text-red-500"
 																: risk.risk_level ===
-																  "mediun"
+																  "medium"
 																? "text-yellow-500"
 																: "text-green-500"
 														} px-2 rounded`}

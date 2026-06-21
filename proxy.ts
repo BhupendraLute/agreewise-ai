@@ -1,8 +1,8 @@
 import { withAuth } from "next-auth/middleware";
 import { NextResponse } from "next/server";
 
-export default withAuth(
-	function middleware(req) {
+const authProxy = withAuth(
+	function proxy(req) {
 		const { pathname } = req.nextUrl;
 		const token = req.nextauth.token;
 		if (
@@ -21,6 +21,8 @@ export default withAuth(
 		},
 	}
 );
+
+export { authProxy as default, authProxy as proxy };
 
 export const config = {
 	matcher: ["/dashboard/:path*", "/upload-agreement"],

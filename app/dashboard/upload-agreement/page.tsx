@@ -20,6 +20,23 @@ export default function UploadPage() {
 	const [redirecting, setRedirecting] = useState(false);
 
 	async function handleSubmit() {
+		// 1. Client-side Validation
+		if (mode === "pdf") {
+			if (!file) {
+				setError("Please select a PDF file");
+				return;
+			}
+		} else {
+			if (!rawText.trim()) {
+				setError("Please paste agreement text");
+				return;
+			}
+			if (rawText.trim().length <= 50) {
+				setError("Agreement text seems too short.");
+				return;
+			}
+		}
+
 		setLoading(true);
 		setError(null);
 		setStep(1);
@@ -31,9 +48,8 @@ export default function UploadPage() {
 			try {
 				let text = "";
 				if (mode === "pdf") {
-					if (!file) throw new Error("Please select a PDF file");
 					const formData = new FormData();
-					formData.append("file", file);
+					formData.append("file", file!);
 
 					setStep(2);
 					const pdfResponse = await fetch("/api/upload/pdf", {
@@ -42,14 +58,17 @@ export default function UploadPage() {
 					});
 
 					const data = await pdfResponse.json();
-					if (!pdfResponse.ok)
+					if (!pdfResponse.ok) {
+						if (pdfResponse.status < 500) {
+							setError(data.error || "Failed to process PDF");
+							setStep(0);
+							setLoading(false);
+							return;
+						}
 						throw new Error(data.error || "Failed to process PDF");
+					}
 					text = data.text;
 				} else {
-					if (!rawText.trim())
-						throw new Error("Please paste agreement text");
-					if (rawText.length <= 50)
-						throw new Error("Agreement text seems too short.");
 					text = rawText;
 				}
 				setStep(3);
@@ -61,7 +80,15 @@ export default function UploadPage() {
 				});
 
 				const data = await res.json();
-				if (!res.ok) throw new Error(data.error || "Analysis failed");
+				if (!res.ok) {
+					if (res.status < 500) {
+						setError(data.error || "Analysis failed");
+						setStep(0);
+						setLoading(false);
+						return;
+					}
+					throw new Error(data.error || "Analysis failed");
+				}
 
 				setStep(4);
 				success = true;
@@ -74,6 +101,8 @@ export default function UploadPage() {
 				if (retries >= 3) {
 					setError(err.message || "Upload failed. Please try again.");
 					setStep(0);
+				} else {
+					await new Promise((resolve) => setTimeout(resolve, 1000));
 				}
 			}
 		}

@@ -31,7 +31,7 @@ export default function DashboardPage() {
 							it down into simple insights.
 						</p>
 						<Button asChild>
-							<Link href="/dashboard//upload-agreement">
+							<Link href="/dashboard/upload-agreement">
 								Upload
 							</Link>
 						</Button>

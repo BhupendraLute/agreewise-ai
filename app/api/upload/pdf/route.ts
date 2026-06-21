@@ -3,8 +3,27 @@ import fs from "fs";
 import os from "os";
 import path from "path";
 import { extractTextFromPdf } from "@/helpers/get-pdf-text";
+import { checkRateLimit, rateLimitResponse, getClientIp } from "@/lib/rate-limit";
 
 export async function POST(req: Request) {
+  const ip = getClientIp(req);
+  const rateLimitKey = `rate_limit:pdf_upload:${ip}`;
+
+  // Rate limit: 10 uploads per minute (60,000 ms) per IP
+  const limitResult = await checkRateLimit({
+    key: rateLimitKey,
+    limit: 10,
+    windowMs: 60 * 1000,
+  });
+
+  if (!limitResult.success) {
+    return rateLimitResponse(
+      limitResult.remaining,
+      limitResult.limit,
+      limitResult.resetTime
+    );
+  }
+
   let filePath: string | null = null;
   try {
     const formData = await req.formData();
@@ -28,13 +47,16 @@ export async function POST(req: Request) {
       text = await extractTextFromPdf(filePath);
     } catch (err) {
       console.warn("pdf-parse failed", err);
-      return NextResponse.json({ error: "Failed to extract text" });
+      return NextResponse.json(
+        { error: "Failed to extract text" },
+        { status: 422 }
+      );
     }
 
     if (!text) {
       return NextResponse.json(
         { error: "Failed to extract text" },
-        { status: 500 }
+        { status: 422 }
       );
     }
 
